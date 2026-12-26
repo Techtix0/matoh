@@ -9,9 +9,6 @@ main() {
 	if [[ $# -eq 0 ]]; then
 		echo -e "${color_red}No arguments given${color_reset}" 1>&2
 		exit 1
-	elif [[ $# -gt 1 ]]; then
-		echo -e "${color_red}Too many arguments given${color_reset}" 1>&2
-		exit 1
 	fi
 
 	# Parse options
@@ -43,7 +40,7 @@ print_help() {
 check_file() {
 	# Check if the file exists
 	if [[ ! -f "${1}" ]]; then
-		echo -e "${color_yellow}Couldn't find '${1}'${color_reset}" 1>&2
+		echo -e "${color_red}Couldn't find '${1}'${color_reset}" 1>&2
 		exit 1
 	fi
 
@@ -51,7 +48,7 @@ check_file() {
 	# Print a yellow warning when not markdown
 	pattern=".*\.md"
 	if [[ ! "${1}" =~ $pattern ]]; then
-		echo -e "${color_yellow}WARNING: ${1} doesn't have the markdown extension${color_reset}" 1>&2
+		echo -e "${color_yellow}${1} doesn't have the markdown extension${color_reset}" 1>&2
 	fi
 }
 
@@ -91,6 +88,7 @@ convert_to_html() {
 			echo -e "${color_green}heading6${color_reset} ${line}"
 		fi
 	done < "${file}"
+
 
 	# TODO: inline elements like bold, strikethrough, highlighted text and code snippets.
 	# TODO: ordered and unordered lists.
