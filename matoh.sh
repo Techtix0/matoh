@@ -1,10 +1,10 @@
 #! /usr/bin/env bash
-main() {
-	color_yellow="\033[0;33m"
-	color_green="\033[0;32m"
-	color_red="\033[0;31m"
-	color_reset="\033[0;0m"
+color_yellow="\e[0;33m"
+color_green="\e[0;32m"
+color_red="\e[0;31m"
+color_reset="\e[0;0m"
 
+main() {
 	# Raise error if no arguments passed
 	if [[ $# -eq 0 ]]; then
 		echo -e "${color_red}No arguments given${color_reset}" 1>&2
@@ -16,16 +16,21 @@ main() {
 	while getopts 'ho:' flag; do
 	  case "${flag}" in
 			# TODO: implement output file option
-	    o) output_file="${OPTARG}" ;;
+	    o) local output_file="${OPTARG}" ;;
 			h) print_help 
 				 exit 0;;
 	    *) exit 1 ;;
 	  esac
 	done
+	# Remove any options and parameters after handling them
+	shift $((OPTIND - 1))
 
 	# Check if file is valid
 	check_file "${1}"
-	file="${1}"
+	local file="${1}"
+
+	# Create output file
+	create_output_file "${output_file}"
 	
 	# Convert file to HTML
 	convert_to_html "${file}"
@@ -46,25 +51,26 @@ check_file() {
 
 	# Check if the file has the .md extension
 	# Print a yellow warning when not markdown
-	pattern=".*\.md"
+	local pattern=".*\.md"
 	if [[ ! "${1}" =~ $pattern ]]; then
 		echo -e "${color_yellow}${1} doesn't have the markdown extension${color_reset}" 1>&2
 	fi
 }
 
-convert_to_html() {
-	file="${1}"
+create_output_file() {
+	local output_file="${1}"
+}
 
-	# TODO: Create output file if it doesn't exist. 
-	# 			Have a default file if no -o option is given.
+convert_to_html() {
+	local file="${1}"
 
 	# Markdown regex patterns
-	heading1_pattern="^# .*"
-	heading2_pattern="^## .*"
-	heading3_pattern="^### .*"
-	heading4_pattern="^#### .*"
-	heading5_pattern="^##### .*"
-	heading6_pattern="^###### .*"
+	local heading1_pattern="^# .*"
+	local heading2_pattern="^## .*"
+	local heading3_pattern="^### .*"
+	local heading4_pattern="^#### .*"
+	local heading5_pattern="^##### .*"
+	local heading6_pattern="^###### .*"
 
 	# Identify headings
 	# TODO: append to output file instead of printing
