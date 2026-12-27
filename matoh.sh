@@ -11,11 +11,12 @@ main() {
 		exit 1
 	fi
 
+  local output_file
 	# Parse options
 	# Any flag follwed by `:` is expected to have an argument
 	while getopts 'ho:' flag; do
 	  case "${flag}" in
-	    o) local output_file="${OPTARG}" ;;
+	    o) output_file="${OPTARG}" ;;
 			h) print_help 
 				 exit 0;;
 	    *) exit 1 ;;
@@ -32,7 +33,7 @@ main() {
 
 	# If no -o option is given, the output file just changes the .md extension to .html
 	if [[ -z "${output_file}" ]]; then
-		file_base_name="${file%.*}"
+		local file_base_name="${file%.*}"
 		local output_file="${file_base_name}.html"
 	fi
 
@@ -110,10 +111,19 @@ convert_to_html() {
 	local HEADING4_PATTERN="^#### .*"
 	local HEADING5_PATTERN="^##### .*"
 	local HEADING6_PATTERN="^###### .*"
+	local UNORDERED_LIST_ITEM_PATTERN="^\s*- [^\[]"
 
-	# Identify headings
 	local converted_line
-	while read -r line; do
+	local unordered_list_started=false
+	local number_of_leading_whitespaces
+	while IFS= read -r line; do
+		# Close ordered list if it has been initialized previously
+		if [[ $unordered_list_started == true ]] && [[ ! "${line}" =~ $UNORDERED_LIST_ITEM_PATTERN ]]; then
+			echo "</ul>" >> "${output_file}"
+			unordered_list_started=false
+		fi
+
+		# Identify headings
 		if [[ "${line}" =~ $HEADING1_PATTERN ]]; then
 			converted_line="$(echo "${line}" | sed -e "s/^# /<h1>/")</h1>"
 			echo "${converted_line}" >> "${output_file}"
@@ -137,18 +147,30 @@ convert_to_html() {
 		elif [[ "${line}" =~ $HEADING6_PATTERN ]]; then
 			converted_line="$(echo "${line}" | sed -e "s/^###### /<h6>/")</h6>"
 			echo "${converted_line}" >> "${output_file}"
+			
+		# Identify lists
+		elif [[ "${line}" =~ $UNORDERED_LIST_ITEM_PATTERN ]]; then
+			# Initialize unordered list
+			number_of_leading_whitespaces=$(echo "${line}" | awk -F '[^ ].*' '{print length($1)}')
+			echo "${number_of_leading_whitespaces}"
+
+			if [[ $unordered_list_started == false ]] && [[ ${number_of_leading_whitespaces} > peek ]] ; then
+				echo "<ul>" >> "${output_file}"
+				unordered_list_started=true
+				push ${number_of_leading_whitespaces}
+			fi
+
+			converted_line="$(echo "${line}" | sed -e "s/- /<li>/")</li>"
+			echo "${converted_line}" >> "${output_file}"
 
 		else
 			echo "${line}" >> "${output_file}"
 		fi
 	done < "${file}"
 
-
-	# TODO: inline elements like bold, strikethrough, highlighted text and code snippets.
+	# TODO: inline elements like bold, strikethrough, highlighted text, links and code snippets.
 	# TODO: ordered and unordered lists.
-	# TODO: links.
 	# TODO: code blocks, quote blocks
-	#
 	
 	# finish off html file
 	echo "${html_end}" >> "${output_file}"
@@ -158,6 +180,12 @@ convert_to_html() {
 print_help() {
 	echo "TODO: create help page"
 }
+
+# Stack implementation stolen from stackoverflow
+push() { stack+=("$@"); }
+peek() { printf %s\\n "${stack[-1]}"; }
+pop() { peek; unset 'stack[-1]'; }
+stack=()
 
 # Call the main function with all CLI arguments
 main "${@}"
