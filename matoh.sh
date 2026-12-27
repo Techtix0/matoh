@@ -40,7 +40,7 @@ main() {
 	create_output_file "${output_file}"
 	
 	# Convert file to HTML
-	convert_to_html "${file}"
+	convert_to_html "${file}" "${output_file}"
 }
 
 # Checks if file exists and if it is valid markdown
@@ -82,7 +82,7 @@ create_output_file() {
 	fi
 
 	# Initialize HTML contents
-	local html_start='''<!DOCTYPE html>
+	local html_start='<!DOCTYPE html>
 <html lang="en">
 <head>
 	<meta charset="UTF-8">
@@ -91,46 +91,55 @@ create_output_file() {
 	<title></title>
 	<link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-	'''
+<body>'
+
 	echo "${html_start}" > "${output_file}"
 }
 
 convert_to_html() {
 	local file="${1}"
+	local output_file="${2}"
 
-	local html_end='''</body>
-</html>
-	'''
-
+	local html_end='</body>
+</html>'
+	
 	# Markdown regex patterns
-	local heading1_pattern="^# .*"
-	local heading2_pattern="^## .*"
-	local heading3_pattern="^### .*"
-	local heading4_pattern="^#### .*"
-	local heading5_pattern="^##### .*"
-	local heading6_pattern="^###### .*"
+	local HEADING1_PATTERN="^# .*"
+	local HEADING2_PATTERN="^## .*"
+	local HEADING3_PATTERN="^### .*"
+	local HEADING4_PATTERN="^#### .*"
+	local HEADING5_PATTERN="^##### .*"
+	local HEADING6_PATTERN="^###### .*"
 
 	# Identify headings
-	# TODO: append to output file instead of printing
+	local converted_line
 	while read -r line; do
-		if [[ "${line}" =~ $heading1_pattern ]]; then
-			echo -e "${COLOR_GREEN}heading1${COLOR_RESET} ${line}"
+		if [[ "${line}" =~ $HEADING1_PATTERN ]]; then
+			converted_line="$(echo "${line}" | sed -e "s/^# /<h1>/")</h1>"
+			echo "${converted_line}" >> "${output_file}"
 
-		elif [[ "${line}" =~ $heading2_pattern ]]; then
-			echo -e "${COLOR_GREEN}heading2${COLOR_RESET} ${line}"
+		elif [[ "${line}" =~ $HEADING2_PATTERN ]]; then
+			converted_line="$(echo "${line}" | sed -e "s/^## /<h2>/")</h2>"
+			echo "${converted_line}" >> "${output_file}"
 			
-		elif [[ "${line}" =~ $heading3_pattern ]]; then
-			echo -e "${COLOR_GREEN}heading3${COLOR_RESET} ${line}"
+		elif [[ "${line}" =~ $HEADING3_PATTERN ]]; then
+			converted_line="$(echo "${line}" | sed -e "s/^### /<h3>/")</h3>"
+			echo "${converted_line}" >> "${output_file}"
 			
-		elif [[ "${line}" =~ $heading4_pattern ]]; then
-			echo -e "${COLOR_GREEN}heading4${COLOR_RESET} ${line}"
+		elif [[ "${line}" =~ $HEADING4_PATTERN ]]; then
+			converted_line="$(echo "${line}" | sed -e "s/^#### /<h4>/")</h4>"
+			echo "${converted_line}" >> "${output_file}"
 			
-		elif [[ "${line}" =~ $heading5_pattern ]]; then
-			echo -e "${COLOR_GREEN}heading5${COLOR_RESET} ${line}"
+		elif [[ "${line}" =~ $HEADING5_PATTERN ]]; then
+			converted_line="$(echo "${line}" | sed -e "s/^##### /<h5>/")</h5>"
+			echo "${converted_line}" >> "${output_file}"
 			
-		elif [[ "${line}" =~ $heading6_pattern ]]; then
-			echo -e "${COLOR_GREEN}heading6${COLOR_RESET} ${line}"
+		elif [[ "${line}" =~ $HEADING6_PATTERN ]]; then
+			converted_line="$(echo "${line}" | sed -e "s/^###### /<h6>/")</h6>"
+			echo "${converted_line}" >> "${output_file}"
+
+		else
+			echo "${line}" >> "${output_file}"
 		fi
 	done < "${file}"
 
@@ -139,6 +148,10 @@ convert_to_html() {
 	# TODO: ordered and unordered lists.
 	# TODO: links.
 	# TODO: code blocks, quote blocks
+	#
+	
+	# finish off html file
+	echo "${html_end}" >> "${output_file}"
 }
 
 # Print the help page
